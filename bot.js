@@ -7,6 +7,28 @@ import QRCode from "qrcode";
 import fs from "fs";
 import { lerConfig } from "./config.js";
 import { responder } from "./resposta.js";
+import { iniciarLivre } from "./livre.js";
+
+const idsDoBot = new Set();
+
+async function enviar(s, jid, texto) {
+    const m = await s.sendMessage(jid, { text: texto });
+    const id = m?.key?.id;
+    if (id) {
+        idsDoBot.add(id);
+        setTimeout(() => idsDoBot.delete(id), 60_000);
+    }
+}
+
+const TIPOS_DE_CONTEUDO = [
+    "conversation",
+    "extendedTextMessage",
+    "imageMessage",
+    "videoMessage",
+    "audioMessage",
+    "documentMessage",
+    "stickerMessage",
+];
 
 const PASTA_AUTH = "auth";
 const estado = { status: "conectando", qr: null, numero: null };
@@ -48,20 +70,35 @@ export async function iniciar() {
     });
 
     s.ev.on("messages.upsert", ({ messages, type }) => {
-        if (type !== "notify") return;
         const msg = messages[0];
-        if (!msg?.message || msg.key.fromMe) return;
+        if (!msg?.message) return;
 
         const jid = msg.key.remoteJid;
         if (jid.endsWith("@g.us") || jid === "status@broadcast") return;
+        const jids = [jid, msg.key.remoteJidAlt].filter(Boolean);
+
+        // mensagem enviada por você (pelo celular): o bot sai de cena nessa conversa
+        if (msg.key.fromMe) {
+            const idade = Date.now() / 1000 - Number(msg.messageTimestamp ?? 0);
+            const temConteudo = TIPOS_DE_CONTEUDO.some((t) => msg.message[t]);
+            if (idade < 600 && temConteudo) {
+                // espera um pouco para saber se foi o próprio bot que enviou
+                setTimeout(() => {
+                    if (!idsDoBot.has(msg.key.id)) iniciarLivre(jids);
+                }, 1500);
+            }
+            return;
+        }
+
+        if (type !== "notify") return;
 
         const texto =
             msg.message.conversation ||
             msg.message.extendedTextMessage?.text ||
             "";
 
-        const resposta = responder(lerConfig(), jid, texto);
-        if (resposta) s.sendMessage(jid, { text: resposta });
+        const resposta = responder(lerConfig(), jids, texto);
+        if (resposta) enviar(s, jid, resposta);
     });
 }
 
@@ -83,7 +120,6 @@ export async function desconectar() {
         await resetar();
     }
 }
-
 
 export async function enviarTexto(numero, texto) {
     if (!sock || estado.status !== "conectado") return false;

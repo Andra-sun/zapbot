@@ -12,12 +12,14 @@ import {
     encerrarSessao,
     exigirLogin,
 } from "./auth.js";
+import { limparTodas } from "./livre.js";
 
 const PUBLIC = path.join(import.meta.dirname, "public");
 const app = express();
 
 app.disable("x-powered-by");
-if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY));
+if (process.env.TRUST_PROXY)
+    app.set("trust proxy", Number(process.env.TRUST_PROXY));
 app.use(express.json());
 
 app.get("/", (req, res) =>
@@ -46,7 +48,9 @@ const limitarLogin = rateLimit({
 
 app.post("/api/login/totp", limitarLogin, (req, res) => {
     if (bloqueado()) {
-        return res.status(429).json({ erro: "Muitas tentativas. Aguarde alguns minutos." });
+        return res
+            .status(429)
+            .json({ erro: "Muitas tentativas. Aguarde alguns minutos." });
     }
 
     const token = verificarTotp(req.body?.codigo);
@@ -73,6 +77,7 @@ app.get("/api/config", (req, res) => res.json(lerConfig()));
 
 app.put("/api/config", (req, res) => {
     salvarConfig(req.body);
+    limparTodas();
     res.json({ ok: true });
 });
 

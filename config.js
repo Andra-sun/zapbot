@@ -49,7 +49,10 @@ function limparHorario(h = {}) {
 
 export const lerConfig = () => {
     try {
-        const c = { ...padrao(), ...JSON.parse(fs.readFileSync(ARQUIVO, "utf8")) };
+        const c = {
+            ...padrao(),
+            ...JSON.parse(fs.readFileSync(ARQUIVO, "utf8")),
+        };
         c.horario = limparHorario(c.horario);
         return c;
     } catch {
@@ -61,13 +64,15 @@ export const salvarConfig = (c) => {
     const limpo = {
         modo: c.modo === "texto" ? "texto" : "menu",
         mensagemInicial: String(c.mensagemInicial ?? ""),
-        respostaModo: c.respostaModo === "personalizada" ? "personalizada" : "menu",
+        respostaModo:
+            c.respostaModo === "personalizada" ? "personalizada" : "menu",
         respostaPadrao: String(c.respostaPadrao ?? ""),
         opcoes: (Array.isArray(c.opcoes) ? c.opcoes : [])
             .filter((o) => o && String(o.titulo ?? "").trim())
             .map((o) => ({
                 titulo: String(o.titulo).trim(),
                 resposta: String(o.resposta ?? ""),
+                livre: !!o.livre,
             })),
         horario: limparHorario(c.horario),
     };

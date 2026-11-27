@@ -1,24 +1,28 @@
 {
-  "modo": "texto",
+  "modo": "menu",
   "mensagemInicial": "testandooo",
   "respostaModo": "personalizada",
   "respostaPadrao": "descula, não entendi :(",
   "opcoes": [
     {
       "titulo": "Agenda",
-      "resposta": "Agenda de visita disponível"
+      "resposta": "Agenda de visita disponível",
+      "livre": false
     },
     {
       "titulo": "Informações",
-      "resposta": "informações sobre a loja"
+      "resposta": "informações sobre a loja",
+      "livre": false
     },
     {
       "titulo": "wow",
-      "resposta": "miau miau\nkabum"
+      "resposta": "miau miau\nkabum",
+      "livre": false
     },
     {
-      "titulo": ":p",
-      "resposta": "https://media1.tenor.com/m/uzCw1a_IdXgAAAAd/cat-ai.gif"
+      "titulo": "escreva outra coisa",
+      "resposta": "",
+      "livre": true
     }
   ],
   "horario": {

@@ -183,6 +183,12 @@ function renderOpcoes() {
                     value="${escapeAttr(op.titulo)}" placeholder="Título (ex: Agenda)">
                 <textarea class="campo" rows="3" data-field="resposta" data-idx="${i}"
                     placeholder="Resposta ao escolher esta opção">${escapeHtml(op.resposta)}</textarea>
+                    <label class="flex items-center gap-2 text-sm text-slate-300 cursor-pointer select-none">
+                        <input type="checkbox" data-field="livre" data-idx="${i}" ${op.livre ? "checked" : ""}
+                            class="accent-green-600 w-4 h-4">
+                        Conversa livre
+                        <span class="text-xs text-slate-500">(o bot fica em silêncio por 2h)</span>
+                    </label>
             </div>
             <button data-action="del" data-idx="${i}" aria-label="Remover opção"
                 class="flex-none w-8 h-8 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-950/50 transition">✕</button>
@@ -204,6 +210,12 @@ function escapeAttr(s = "") {
 const prev = { auto: true, sel: 0, deb: null };
 let runId = 0;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const AVISO_MENU = "Para voltar ao menu a qualquer momento, digite *menu*.";
+const respostaOpcao = (op) =>
+    op.livre
+        ? [op.resposta, AVISO_MENU].filter(Boolean).join("\n\n")
+        : op.resposta;
 
 function bolha(texto, lado) {
     const wrap = document.createElement("div");
@@ -270,7 +282,7 @@ function mostrarEstatico() {
         const op = c.opcoes[prev.sel - 1];
         if (op) {
             chat.appendChild(bolha(String(prev.sel), "cliente"));
-            chat.appendChild(bolha(op.resposta, "bot"));
+            chat.appendChild(bolha(respostaOpcao(op), "bot"));
         } else {
             prev.sel = 0;
         }
@@ -302,7 +314,7 @@ async function tocarAuto(id) {
         if (id !== runId) return;
 
         dig.remove();
-        const bot = bolha(ops[n].resposta, "bot");
+        const bot = bolha(respostaOpcao(ops[n]), "bot");
         chat.appendChild(bot);
         rolar();
         await sleep(2500);
@@ -413,7 +425,8 @@ $("lista-opcoes").addEventListener("input", (e) => {
     if (Number.isNaN(idx)) return;
     const field = el.dataset.field;
     if (!field) return;
-    state.config.opcoes[idx][field] = el.value;
+    state.config.opcoes[idx][field] =
+        el.type === "checkbox" ? el.checked : el.value;
     renderPreview();
 });
 
